@@ -37,12 +37,19 @@ function homeTags({ NAME, LINKS }: Prerender): HtmlTagDescriptor[] {
 function publish(): Plugin {
   return {
     name: 'publish',
-    async transformIndexHtml(html) {
+    async transformIndexHtml(html, { bundle }) {
       const { module } = await runnerImport<Prerender>('/src/prerender.ts')
       const [slot, id] = html.match(/<div id="root" data-page="(\w+)"><\/div>/) ?? []
       if (!slot) throw new Error('HTML dosyasında data-page taşıyan #root bulunamadı')
       const filled = slot.replace('></', `>${module.markup(id)}</`)
-      return { html: html.replace(slot, () => filled), tags: id === 'home' ? homeTags(module) : [] }
+      const tags = id === 'home' ? homeTags(module) : []
+      if (bundle) {
+        // Arka plan dosyası ana dosyayı beklemeden, sayfayla birlikte inmeye başlar.
+        const map = Object.values(bundle).find((f) => f.type === 'chunk' && f.facadeModuleId?.endsWith('/src/scene/map.ts'))
+        if (!map) throw new Error('Arka plan dosyası derleme çıktısında bulunamadı')
+        tags.push({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${map.fileName}` }, injectTo: 'head' })
+      }
+      return { html: html.replace(slot, () => filled), tags }
     },
     generateBundle() {
       const robots = ['User-agent: *', 'Allow: /', ...(site ? ['', `Sitemap: ${site}/sitemap.xml`] : []), '']

@@ -1,28 +1,17 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import Page, { type PageId } from './Page'
 
-// Zayıf bağlantıda dosya yarıda kalabilir; vazgeçmeden önce iki kez daha denenir.
-async function loadTerrain(waits = [1000, 3000]): ReturnType<typeof load> {
+const load = () => import('./scene/map')
+
+// Zayıf bağlantıda dosya yarıda kalabilir; vazgeçmeden önce üç kez daha denenir.
+async function loadMap(waits = [300, 1000, 3000]): ReturnType<typeof load> {
   try {
     return await load()
   } catch (error) {
     const [wait, ...rest] = waits
     if (wait === undefined) throw error
     await new Promise((done) => setTimeout(done, wait))
-    return loadTerrain(rest)
-  }
-}
-const load = () => import('./scene/Terrain')
-const Terrain = lazy(() => loadTerrain())
-
-// Arka plan açılamazsa (eski cihaz, kapalı WebGL) sayfa düz siyah zeminde çalışır.
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
+    return loadMap(rest)
   }
 }
 
@@ -38,22 +27,28 @@ function hasWebGL() {
 }
 
 export default function App({ page }: { page: PageId }) {
-  const [webgl, setWebgl] = useState(false)
+  const stage = useRef<HTMLDivElement>(null)
   const words = useRef<HTMLDivElement>(null)
-  // İlk çizim HTML ile aynı olmalı; arka plan ondan sonra eklenir.
-  useEffect(() => setWebgl(hasWebGL()), [])
+
+  useEffect(() => {
+    if (!hasWebGL()) return
+    let gone = false
+    let stop: (() => void) | undefined
+    loadMap()
+      .then(({ default: startMap }) => {
+        if (!gone && stage.current && words.current) stop = startMap(stage.current, words.current)
+      })
+      // Arka plan açılamazsa sayfa düz siyah zeminde çalışır.
+      .catch((error) => console.warn('Arka plan açılamadı', error))
+    return () => {
+      gone = true
+      stop?.()
+    }
+  }, [])
 
   return (
     <>
-      {webgl && (
-        <div className="stage" aria-hidden="true">
-          <SceneBoundary>
-            <Suspense fallback={null}>
-              <Terrain quiet={words} />
-            </Suspense>
-          </SceneBoundary>
-        </div>
-      )}
+      <div ref={stage} className="stage" aria-hidden="true" />
       <Page id={page} wordsRef={words} />
     </>
   )
