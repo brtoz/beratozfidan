@@ -1,11 +1,18 @@
 import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 // Paylaşım görseli, canonical ve sitemap tam adres ister. Vercel üretim adresini
 // derlemede verir; alan adı bağlandıktan sonraki ilk derlemede o adrese döner.
 const host = process.env.SITE_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
 type Prerender = typeof import('./src/prerender')
 const site = host && new URL(host.startsWith('http') ? host : `https://${host}`).origin
+
+// Ana dosya ya da stil dosyası yolda koparsa sayfa onu üç kez daha ister.
+// HTML'in içinde durur; vercel.json'daki güvenlik kuralı bu kodu özetinden (sha256) tanır.
+const RETRY = `(()=>{const n={};addEventListener('error',({target:t})=>{const k=t.src?'src':'href',u=t[k]?.split('?')[0];if(!u||t.tagName!='SCRIPT'&&t.rel!='stylesheet'||(n[u]=(n[u]||0)+1)>3)return;setTimeout(()=>{const c=document.createElement(t.tagName);for(const a of t.attributes)c.setAttribute(a.name,a.value);c[k]=u+'?'+n[u];t.replaceWith(c)},300*n[u]**2)},true)})()`
+const retryHash = `'sha256-${createHash('sha256').update(RETRY).digest('base64')}'`
 
 function homeTags({ NAME, LINKS }: Prerender): HtmlTagDescriptor[] {
   const person = {
@@ -47,6 +54,8 @@ function publish(): Plugin {
         // Arka plan dosyası ana dosyayı beklemeden, sayfayla birlikte inmeye başlar.
         const map = Object.values(bundle).find((f) => f.type === 'chunk' && f.facadeModuleId?.endsWith('/src/scene/map.ts'))
         if (!map) throw new Error('Arka plan dosyası derleme çıktısında bulunamadı')
+        if (!readFileSync('vercel.json', 'utf8').includes(retryHash)) throw new Error(`vercel.json script-src içinde ${retryHash} olmalı`)
+        tags.push({ tag: 'script', children: RETRY, injectTo: 'head-prepend' })
         tags.push({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${map.fileName}` }, injectTo: 'head' })
       }
       return { html: html.replace(slot, () => filled), tags }
