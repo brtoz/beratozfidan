@@ -1,0 +1,139 @@
+:root {
+  color-scheme: dark;
+  --ground: #000;
+  --panel: #040a18;
+  --line: #2f7bff;
+  --text: #fff;
+  --soft: #b9cdf5;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--ground);
+  color: var(--text);
+  font: 400 17px/1.5 'Archivo Variable', Archivo, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.map {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.map.ready {
+  opacity: 1;
+}
+.stage {
+  position: fixed;
+  inset: 0 0 auto;
+  /* Telefonda adres çubuğu gizlenince harita ölçek değiştirmesin. */
+  height: 100vh;
+  height: 100lvh;
+}
+
+main {
+  position: relative;
+  width: min(100%, 472px);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-inline: auto;
+  padding: 32px max(24px, env(safe-area-inset-right, 0px)) 32px max(24px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.words {
+  text-align: center;
+}
+h1 {
+  font-size: clamp(34px, 10.2vw, 52px);
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.words p {
+  max-width: 24rem;
+  margin: 14px auto 0;
+  color: var(--soft);
+  text-wrap: balance;
+  white-space: pre-line;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 32px;
+  display: grid;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 60px;
+  padding: 12px 20px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.row span:first-child {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 19px;
+  font-weight: 700;
+  font-stretch: 112%;
+}
+.row svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.row span + span {
+  margin-left: auto;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+a.row:active {
+  background: var(--line);
+  color: #000;
+}
+a.row:active span {
+  color: inherit;
+}
+@media (hover: hover) {
+  a.row:hover {
+    background: var(--line);
+    color: #000;
+  }
+  a.row:hover span {
+    color: inherit;
+  }
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .map {
+    transition: none;
+  }
+}
