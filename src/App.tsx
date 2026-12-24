@@ -1,7 +1,19 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Page, { type PageId } from './Page'
 
-const Terrain = lazy(() => import('./scene/Terrain'))
+// Zayıf bağlantıda dosya yarıda kalabilir; vazgeçmeden önce iki kez daha denenir.
+async function loadTerrain(waits = [1000, 3000]): ReturnType<typeof load> {
+  try {
+    return await load()
+  } catch (error) {
+    const [wait, ...rest] = waits
+    if (wait === undefined) throw error
+    await new Promise((done) => setTimeout(done, wait))
+    return loadTerrain(rest)
+  }
+}
+const load = () => import('./scene/Terrain')
+const Terrain = lazy(() => loadTerrain())
 
 // Arka plan açılamazsa (eski cihaz, kapalı WebGL) sayfa düz siyah zeminde çalışır.
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
