@@ -1,5 +1,5 @@
-# main dalına gelen her değişiklikte siteyi derler ve "yayin" sürümüne koyar.
-# Sunucudaki sunucu/guncelle.sh yeni paketi oradan alır.
+# main dalına gelen her değişiklikte siteyi derler ve hazır dosyaları "paket" dalına koyar.
+# Hosting'deki sunucu/guncelle.sh yeni sürümü o daldan alır, dal silinirse site güncellenmez.
 name: Yayınla
 
 on:
@@ -25,13 +25,22 @@ jobs:
       - run: npm run build
         env:
           SITE_URL: https://beratozfidan.com
+      # Tarihler sabit: site değişmediyse paket de aynı çıkar, sunucu boşuna kurmaz.
       - name: Paketi hazırla
         run: |
-          tar -czf site.tar.gz -C dist .
-          sha256sum site.tar.gz | cut -d ' ' -f 1 > surum.txt
-      - name: Paketi yayınla
+          mkdir paket
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -C dist . | gzip -n > paket/site.tar.gz
+          surum=$(sha256sum paket/site.tar.gz | cut -d ' ' -f 1)
+          mv paket/site.tar.gz "paket/site-$surum.tar.gz"
+          echo "$surum" > paket/surum.txt
+          echo '{ "git": { "deploymentEnabled": false } }' > paket/vercel.json
+      # Dal her seferinde tek commit olarak yenilenir, depo büyümez.
+      - name: Paketi dala koy
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view yayin > /dev/null 2>&1 || gh release create yayin --title "Yayındaki site" --notes "Hosting'e giden hazır dosyalar. Her değişiklikte kendiliğinden yenilenir."
-          gh release upload yayin site.tar.gz surum.txt --clobber
+          cd paket
+          git init -q -b paket
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Hosting'in indirdiği hazır site (silme)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" paket
