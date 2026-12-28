@@ -113,6 +113,33 @@ ul {
   overflow-wrap: anywhere;
   text-align: right;
 }
+/* Telefonda e-posta adresi tek satıra sığsın. */
+@media (max-width: 440px) {
+  .row {
+    column-gap: 10px;
+    padding-inline: 16px;
+  }
+  .row span:first-child {
+    gap: 12px;
+    font-size: 18px;
+  }
+  .row span + span {
+    font-size: clamp(13px, 5.1vw - 5px, 17px);
+  }
+}
+@media (max-width: 389px) {
+  main {
+    padding-inline: 18px;
+  }
+}
+/* Çok dar ekranda sığmaz; adres "E-posta" yazısının altına hizalanır. */
+@media (max-width: 359px) {
+  .row[href^='mailto:'] span + span {
+    flex-basis: 100%;
+    padding-left: 36px;
+    text-align: left;
+  }
+}
 a.row:active {
   background: var(--line);
   color: #000;
