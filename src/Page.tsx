@@ -22,21 +22,24 @@ export default function Page({ id, wordsRef }: { id: PageId; wordsRef?: Ref<HTML
         <p>{intro}</p>
       </div>
       <nav aria-label="Bağlantılar">
-        <ul>
-          {links.map(({ icon, label, note, url }) => (
-            <li key={label}>
-              <a className="row" href={url} {...(url.startsWith('http') && { target: '_blank', rel: 'me noopener noreferrer' })}>
-                <span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={ICONS[icon]} />
-                  </svg>
-                  {label}
-                </span>
-                {note && <span>{note}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {/* Google arama özetine bağlantı listesi yerine açıklama metnini alsın. */}
+        <div data-nosnippet="">
+          <ul>
+            {links.map(({ icon, label, note, url }) => (
+              <li key={label}>
+                <a className="row" href={url} {...(url.startsWith('http') && { target: '_blank', rel: 'me noopener noreferrer' })}>
+                  <span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={ICONS[icon]} />
+                    </svg>
+                    {label}
+                  </span>{' '}
+                  {note && <span>{note}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
     </main>
   )

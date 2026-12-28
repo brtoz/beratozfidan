@@ -15,18 +15,21 @@ const RETRY = `(()=>{const n={};addEventListener('error',({target:t})=>{const k=
 const retryHash = `'sha256-${createHash('sha256').update(RETRY).digest('base64')}'`
 
 function homeTags({ NAME, LINKS }: Prerender): HtmlTagDescriptor[] {
-  const person = {
+  const url = site && { url: `${site}/` }
+  // Google site adını WebSite, kişi bilgisini ProfilePage kaydından okur.
+  const about = {
     '@context': 'https://schema.org',
-    '@type': 'ProfilePage',
-    mainEntity: {
-      '@type': 'Person',
-      name: NAME,
-      ...(site && { url: `${site}/` }),
-      sameAs: LINKS.map((l) => l.url).filter((url) => url.startsWith('http')),
-    },
+    '@graph': [
+      { '@type': 'WebSite', name: NAME, ...url, inLanguage: 'tr' },
+      {
+        '@type': 'ProfilePage',
+        ...url,
+        mainEntity: { '@type': 'Person', name: NAME, ...url, sameAs: LINKS.map((l) => l.url).filter((link) => link.startsWith('http')) },
+      },
+    ],
   }
   const tags: HtmlTagDescriptor[] = [
-    { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(person).replaceAll('<', '\\u003c'), injectTo: 'head' },
+    { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(about).replaceAll('<', '\\u003c'), injectTo: 'head' },
   ]
   if (site)
     tags.push(
