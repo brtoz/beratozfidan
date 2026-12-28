@@ -43,6 +43,13 @@ function homeTags({ NAME, LINKS }: Prerender): HtmlTagDescriptor[] {
   return tags
 }
 
+/** Hosting'deki Apache için .htaccess. Güvenlik başlıkları tek yerde, vercel.json'da durur. */
+function htaccess() {
+  const { headers }: { headers: { source: string; headers: { key: string; value: string }[] }[] } = JSON.parse(readFileSync('vercel.json', 'utf8'))
+  const security = headers.find((rule) => rule.source === '/(.*)')!.headers.map((h) => `Header always set ${h.key} "${h.value}"`)
+  return readFileSync('sunucu/htaccess', 'utf8').replace('# {{guvenlik}}', () => security.join('\n  '))
+}
+
 /** Yazıları HTML'e, adres isteyen etiketleri ana sayfaya, robots.txt ve sitemap.xml'i çıktıya yazar. */
 function publish(): Plugin {
   return {
@@ -66,6 +73,7 @@ function publish(): Plugin {
     generateBundle() {
       const robots = ['User-agent: *', 'Allow: /', ...(site ? ['', `Sitemap: ${site}/sitemap.xml`] : []), '']
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots.join('\n') })
+      if (!process.env.VERCEL) this.emitFile({ type: 'asset', fileName: '.htaccess', source: htaccess() })
       if (!site) {
         this.warn('Site adresi bilinmiyor: canonical, paylaşım görseli etiketi ve sitemap.xml yazılmadı. SITE_URL ver.')
         return
